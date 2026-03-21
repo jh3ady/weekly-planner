@@ -4,6 +4,7 @@ import { usePlanner } from "@/lib/store";
 import { EmptyState } from "@/components/empty-state";
 import { CategoryList } from "@/components/sidebar/category-list";
 import { WeekGrid } from "@/components/calendar/week-grid";
+import { StatsPanel } from "@/components/stats/stats-panel";
 
 export default function Home() {
   const { categories, blocks } = usePlanner();
@@ -30,7 +31,7 @@ export default function Home() {
 
       {/* Stats */}
       <footer className="border-t p-4">
-        <p className="text-sm text-muted-foreground">Statistiques</p>
+        <StatsPanel />
       </footer>
     </div>
   );
