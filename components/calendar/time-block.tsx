@@ -209,8 +209,7 @@ export function TimeBlock({
 
   const handleBodyPointerUp = useCallback(
     (e: React.PointerEvent) => {
-      const wasDragging = didDrag.current;
-      didDrag.current = false;
+      didDrag.current = !!moveState || didDrag.current;
       moveOrigin.current = null;
 
       if (moveState) {
@@ -225,16 +224,22 @@ export function TimeBlock({
           });
         }
         setMoveState(null);
-        return;
-      }
-
-      // If we didn't drag, it's a click — open popover
-      if (!wasDragging) {
-        e.stopPropagation();
-        setPopoverOpen(true);
       }
     },
     [moveState, block.id, dispatch],
+  );
+
+  // Open popover on click (not pointerUp) to avoid the click event closing it immediately
+  const handleClick = useCallback(
+    (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (didDrag.current) {
+        didDrag.current = false;
+        return;
+      }
+      setPopoverOpen(true);
+    },
+    [],
   );
 
   // Compute displayed position
@@ -289,6 +294,7 @@ export function TimeBlock({
         onPointerDown={handleBodyPointerDown}
         onPointerMove={handleBodyPointerMove}
         onPointerUp={handleBodyPointerUp}
+        onClick={handleClick}
       >
         {/* Top resize handle */}
         <div
