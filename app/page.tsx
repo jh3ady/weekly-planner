@@ -108,26 +108,26 @@ export default function Home() {
 
       {/* Stats */}
       <footer className="border-t border-border shadow-[0_-1px_6px_0_hsl(var(--border)/0.4)] flex flex-col shrink-0">
-        {/* Resize handle + toggle */}
-        <div className="flex items-center">
-          {statsOpen && (
-            <div
-              className="flex-1 flex justify-center cursor-row-resize py-1 group touch-none"
-              onPointerDown={handleResizePointerDown}
-              onPointerMove={handleResizePointerMove}
-              onPointerUp={handleResizePointerUp}
-            >
-              <GripHorizontalIcon className="size-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors" />
-            </div>
-          )}
-          <button
-            onClick={() => setStatsOpen((o) => !o)}
-            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
+        {/* Resize handle — only when open */}
+        {statsOpen && (
+          <div
+            className="flex justify-center cursor-row-resize py-0.5 group touch-none"
+            onPointerDown={handleResizePointerDown}
+            onPointerMove={handleResizePointerMove}
+            onPointerUp={handleResizePointerUp}
           >
-            Statistiques
-            {statsOpen ? <ChevronDownIcon className="size-3.5" /> : <ChevronUpIcon className="size-3.5" />}
-          </button>
-        </div>
+            <GripHorizontalIcon className="size-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors" />
+          </div>
+        )}
+
+        {/* Toggle button — always same position */}
+        <button
+          onClick={() => setStatsOpen((o) => !o)}
+          className="flex w-full items-center justify-between px-4 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        >
+          Statistiques
+          {statsOpen ? <ChevronDownIcon className="size-3.5" /> : <ChevronUpIcon className="size-3.5" />}
+        </button>
 
         {statsOpen && (
           <div
