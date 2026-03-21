@@ -2,12 +2,30 @@
 
 import { usePlanner } from "@/lib/store";
 import { computeStats } from "@/lib/stats";
+import { MONTHLY_MULTIPLIER, YEARLY_MULTIPLIER } from "@/lib/types";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { DonutChart } from "./donut-chart";
+import { DonutChart, type DonutEntry } from "./donut-chart";
 
 function formatHours(h: number): string {
   return h.toFixed(1) + "h";
 }
+
+const HOURS_PER_WEEK = 168; // 24 × 7
+const UNALLOCATED_COLOR = "#E5E7EB";
+
+type Scope = "weekly" | "monthly" | "yearly";
+
+const MULTIPLIERS: Record<Scope, number> = {
+  weekly: 1,
+  monthly: MONTHLY_MULTIPLIER,
+  yearly: YEARLY_MULTIPLIER,
+};
+
+const SCOPE_LABELS: Record<Scope, string | null> = {
+  weekly: null,
+  monthly: "(x4.33 projection)",
+  yearly: "(x52 projection)",
+};
 
 export function StatsPanel() {
   const { categories, blocks } = usePlanner();
@@ -15,8 +33,83 @@ export function StatsPanel() {
   const hasData = stats.length > 0;
 
   const totalWeekly = stats.reduce((sum, s) => sum + s.weeklyHours, 0);
-  const totalMonthly = stats.reduce((sum, s) => sum + s.monthlyHours, 0);
-  const totalYearly = stats.reduce((sum, s) => sum + s.yearlyHours, 0);
+  const unallocatedWeekly = HOURS_PER_WEEK - totalWeekly;
+
+  function renderScope(scope: Scope) {
+    if (!hasData) {
+      return (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          Aucune donnée
+        </p>
+      );
+    }
+
+    const multiplier = MULTIPLIERS[scope];
+    const label = SCOPE_LABELS[scope];
+
+    const donutData: DonutEntry[] = stats.map((s) => ({
+      name: s.name,
+      value: s.weeklyHours * multiplier,
+      color: s.color,
+    }));
+
+    if (unallocatedWeekly > 0) {
+      donutData.push({
+        name: "Non alloué",
+        value: unallocatedWeekly * multiplier,
+        color: UNALLOCATED_COLOR,
+      });
+    }
+
+    const total = HOURS_PER_WEEK * multiplier;
+
+    return (
+      <div className="space-y-2">
+        <DonutChart data={donutData} />
+        {label && (
+          <p className="text-xs text-muted-foreground">{label}</p>
+        )}
+        <ul className="space-y-1">
+          {stats.map((s) => (
+            <li
+              key={s.categoryId}
+              className="flex items-center gap-2 text-sm"
+            >
+              <span
+                className="size-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: s.color }}
+              />
+              <span className="flex-1 truncate">{s.name}</span>
+              <span className="tabular-nums text-muted-foreground">
+                {formatHours(s.weeklyHours * multiplier)}
+              </span>
+              <span className="w-10 text-right tabular-nums text-muted-foreground">
+                {((s.weeklyHours / HOURS_PER_WEEK) * 100).toFixed(0)}%
+              </span>
+            </li>
+          ))}
+          {unallocatedWeekly > 0 && (
+            <li className="flex items-center gap-2 text-sm text-muted-foreground">
+              <span
+                className="size-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: UNALLOCATED_COLOR }}
+              />
+              <span className="flex-1 truncate">Non alloué</span>
+              <span className="tabular-nums">
+                {formatHours(unallocatedWeekly * multiplier)}
+              </span>
+              <span className="w-10 text-right tabular-nums">
+                {((unallocatedWeekly / HOURS_PER_WEEK) * 100).toFixed(0)}%
+              </span>
+            </li>
+          )}
+        </ul>
+        <p className="border-t pt-2 text-right text-sm font-medium">
+          Total : {formatHours(total)}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <Tabs defaultValue="weekly" className="w-full">
@@ -26,100 +119,9 @@ export function StatsPanel() {
         <TabsTrigger value="yearly">Année</TabsTrigger>
       </TabsList>
 
-      {/* Weekly */}
-      <TabsContent value="weekly">
-        {!hasData ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Aucune donnée</p>
-        ) : (
-          <div className="space-y-2">
-            <DonutChart data={stats} scope="weekly" />
-            <ul className="space-y-1">
-              {stats.map((s) => (
-                <li key={s.categoryId} className="flex items-center gap-2 text-sm">
-                  <span
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: s.color }}
-                  />
-                  <span className="flex-1 truncate">{s.name}</span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {formatHours(s.weeklyHours)}
-                  </span>
-                  <span className="w-10 text-right tabular-nums text-muted-foreground">
-                    {s.percentage.toFixed(0)}%
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="border-t pt-2 text-right text-sm font-medium">
-              Total : {formatHours(totalWeekly)}
-            </p>
-          </div>
-        )}
-      </TabsContent>
-
-      {/* Monthly */}
-      <TabsContent value="monthly">
-        {!hasData ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Aucune donnée</p>
-        ) : (
-          <div className="space-y-2">
-            <DonutChart data={stats} scope="monthly" />
-            <p className="text-xs text-muted-foreground">(x4.33 projection)</p>
-            <ul className="space-y-1">
-              {stats.map((s) => (
-                <li key={s.categoryId} className="flex items-center gap-2 text-sm">
-                  <span
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: s.color }}
-                  />
-                  <span className="flex-1 truncate">{s.name}</span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {formatHours(s.monthlyHours)}
-                  </span>
-                  <span className="w-10 text-right tabular-nums text-muted-foreground">
-                    {s.percentage.toFixed(0)}%
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="border-t pt-2 text-right text-sm font-medium">
-              Total : {formatHours(totalMonthly)}
-            </p>
-          </div>
-        )}
-      </TabsContent>
-
-      {/* Yearly */}
-      <TabsContent value="yearly">
-        {!hasData ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">Aucune donnée</p>
-        ) : (
-          <div className="space-y-2">
-            <DonutChart data={stats} scope="yearly" />
-            <p className="text-xs text-muted-foreground">(x52 projection)</p>
-            <ul className="space-y-1">
-              {stats.map((s) => (
-                <li key={s.categoryId} className="flex items-center gap-2 text-sm">
-                  <span
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: s.color }}
-                  />
-                  <span className="flex-1 truncate">{s.name}</span>
-                  <span className="tabular-nums text-muted-foreground">
-                    {formatHours(s.yearlyHours)}
-                  </span>
-                  <span className="w-10 text-right tabular-nums text-muted-foreground">
-                    {s.percentage.toFixed(0)}%
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="border-t pt-2 text-right text-sm font-medium">
-              Total : {formatHours(totalYearly)}
-            </p>
-          </div>
-        )}
-      </TabsContent>
+      <TabsContent value="weekly">{renderScope("weekly")}</TabsContent>
+      <TabsContent value="monthly">{renderScope("monthly")}</TabsContent>
+      <TabsContent value="yearly">{renderScope("yearly")}</TabsContent>
     </Tabs>
   );
 }
