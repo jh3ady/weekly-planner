@@ -107,13 +107,21 @@ export function StatsPanel() {
             </li>
           )}
         </ul>
-        <div className="border-t pt-2 flex justify-between text-sm">
-          <span className="text-muted-foreground">
-            Occupé : {formatHours(occupiedWeekly * multiplier)} · Libre : {formatHours(unallocatedWeekly * multiplier)}
-          </span>
-          <span className="font-medium">
-            Total effort : {formatHours(totalWeekly * multiplier)}
-          </span>
+        <div className="border-t pt-2 text-sm text-muted-foreground space-y-0.5">
+          <div className="flex justify-between">
+            <span>Occupé</span>
+            <span className="tabular-nums">{formatHours(occupiedWeekly * multiplier)} / {formatHours(HOURS_PER_WEEK * multiplier)}</span>
+          </div>
+          <div className="flex justify-between">
+            <span>Libre</span>
+            <span className="tabular-nums">{formatHours(unallocatedWeekly * multiplier)}</span>
+          </div>
+          {totalWeekly !== occupiedWeekly && (
+            <div className="flex justify-between text-xs">
+              <span>Effort cumulé (chevauchements inclus)</span>
+              <span className="tabular-nums">{formatHours(totalWeekly * multiplier)}</span>
+            </div>
+          )}
         </div>
         </div>
       </div>
