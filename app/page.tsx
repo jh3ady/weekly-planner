@@ -2,6 +2,7 @@
 
 import { usePlanner } from "@/lib/store";
 import { EmptyState } from "@/components/empty-state";
+import { CategoryList } from "@/components/sidebar/category-list";
 
 export default function Home() {
   const { categories, blocks } = usePlanner();
@@ -16,8 +17,8 @@ export default function Home() {
       <div className="flex flex-1 flex-col lg:flex-row">
         {/* Sidebar */}
         <aside className="w-full border-b p-4 lg:w-64 lg:border-b-0 lg:border-r">
-          <p className="text-sm text-muted-foreground">Catégories</p>
-          {/* CategoryList will go here */}
+          <p className="mb-2 text-sm font-medium text-muted-foreground">Catégories</p>
+          <CategoryList />
         </aside>
 
         {/* Calendar */}
