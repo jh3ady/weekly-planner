@@ -59,7 +59,7 @@ export function DayColumn({
     endHour: number;
   } | null>(null);
 
-  // Mobile tap-to-create dialog state
+  // Tap/double-click-to-create dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [tapHour, setTapHour] = useState<number>(8);
 
@@ -137,6 +137,19 @@ export function DayColumn({
     [isMobile, yToHour],
   );
 
+  // Desktop: double-click on empty space opens create dialog
+  const handleDoubleClick = useCallback(
+    (e: React.MouseEvent<HTMLDivElement>) => {
+      if (isMobile) return;
+      if ((e.target as HTMLElement) !== e.currentTarget) return;
+
+      const hour = snapToQuarter(yToHour(e.clientY));
+      setTapHour(hour);
+      setDialogOpen(true);
+    },
+    [isMobile, yToHour],
+  );
+
   // Compute ghost block visual properties for drag-to-create
   const createGhost = (() => {
     if (!dragState || selectedCategoryId === null) return null;
@@ -170,6 +183,7 @@ export function DayColumn({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
       >
         {/* Hour boundary lines */}
         {Array.from({ length: TOTAL_HOURS }, (_, hour) => (
@@ -266,15 +280,13 @@ export function DayColumn({
         )}
       </div>
 
-      {/* Mobile tap-to-create dialog */}
-      {isMobile && (
-        <BlockCreateDialog
-          day={day}
-          startHour={tapHour}
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-        />
-      )}
+      {/* Tap (mobile) / double-click (desktop) to create dialog */}
+      <BlockCreateDialog
+        day={day}
+        startHour={tapHour}
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+      />
     </>
   );
 }

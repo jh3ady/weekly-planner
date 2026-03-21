@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import type { Day } from "@/lib/types";
 import { DAY_LABELS } from "@/lib/types";
 import { usePlanner, usePlannerDispatch } from "@/lib/store";
-import { validateBlock, hasOverlap, snapToQuarter } from "@/lib/validation";
+import { validateBlock, snapToQuarter } from "@/lib/validation";
 import {
   Dialog,
   DialogContent,
@@ -83,11 +83,6 @@ export function BlockCreateDialog({
 
     if (!validateBlock(range)) {
       setError("Plage horaire invalide.");
-      return;
-    }
-
-    if (hasOverlap(blocks, range)) {
-      setError("Ce créneau chevauche un bloc existant.");
       return;
     }
 
