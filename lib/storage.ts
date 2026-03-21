@@ -33,3 +33,35 @@ export function saveState(state: LoadedState): void {
   };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(schema));
 }
+
+export function exportToJSON(state: LoadedState): string {
+  const schema: StorageSchema = {
+    version: CURRENT_SCHEMA_VERSION,
+    categories: state.categories,
+    blocks: state.blocks,
+  };
+  return JSON.stringify(schema, null, 2);
+}
+
+export function downloadJSON(state: LoadedState): void {
+  const json = exportToJSON(state);
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "weekly-planner.json";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function importFromJSON(json: string): LoadedState | null {
+  try {
+    const data: StorageSchema = JSON.parse(json);
+    if (!data.version || !Array.isArray(data.categories) || !Array.isArray(data.blocks)) {
+      return null;
+    }
+    return { categories: data.categories, blocks: data.blocks };
+  } catch {
+    return null;
+  }
+}

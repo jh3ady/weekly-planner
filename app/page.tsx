@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
-import { usePlanner } from "@/lib/store";
+import { usePlanner, usePlannerDispatch } from "@/lib/store";
+import { downloadJSON, importFromJSON } from "@/lib/storage";
 import { EmptyState } from "@/components/empty-state";
 import { CategoryList } from "@/components/sidebar/category-list";
 import { WeekGrid } from "@/components/calendar/week-grid";
@@ -14,15 +15,44 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { MenuIcon, ChevronUpIcon, ChevronDownIcon, GripHorizontalIcon } from "lucide-react";
+import { MenuIcon, ChevronUpIcon, ChevronDownIcon, GripHorizontalIcon, DownloadIcon, UploadIcon } from "lucide-react";
 
 const MIN_STATS_HEIGHT = 60;
 const MAX_STATS_HEIGHT = 500;
 const DEFAULT_STATS_HEIGHT = 220;
 
 export default function Home() {
-  const { categories } = usePlanner();
+  const { categories, blocks } = usePlanner();
+  const dispatch = usePlannerDispatch();
   const isEmpty = categories.length === 0;
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExport = useCallback(() => {
+    downloadJSON({ categories, blocks });
+  }, [categories, blocks]);
+
+  const handleImport = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleFileChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = importFromJSON(reader.result as string);
+        if (result) {
+          dispatch({ type: "HYDRATE", categories: result.categories, blocks: result.blocks });
+        } else {
+          alert("Fichier invalide");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = ""; // reset pour permettre de reimporter le même fichier
+    },
+    [dispatch],
+  );
   const [sheetOpen, setSheetOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(true);
   const [statsHeight, setStatsHeight] = useState(DEFAULT_STATS_HEIGHT);
@@ -91,7 +121,36 @@ export default function Home() {
           </SheetContent>
         </Sheet>
 
-        <h1 className="text-xl font-bold tracking-tight">Weekly Planner</h1>
+        <h1 className="text-xl font-bold tracking-tight flex-1">Weekly Planner</h1>
+
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={handleImport}
+            aria-label="Importer"
+            title="Importer un planning"
+          >
+            <UploadIcon className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={handleExport}
+            aria-label="Exporter"
+            title="Exporter le planning"
+          >
+            <DownloadIcon className="size-4" />
+          </Button>
+        </div>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json"
+          className="hidden"
+          onChange={handleFileChange}
+        />
       </header>
 
       <div className="flex flex-1 flex-col overflow-hidden lg:flex-row">
