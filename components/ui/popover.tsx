@@ -33,6 +33,7 @@ function PopoverContent({
         side={side}
         sideOffset={sideOffset}
         className="isolate z-50"
+        positionMethod="fixed"
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
