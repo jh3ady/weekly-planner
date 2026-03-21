@@ -176,7 +176,7 @@ export function DayColumn({
           className={cn(
             "absolute inset-x-1 rounded-md px-2 py-1 overflow-hidden",
             "text-white text-xs font-medium leading-tight",
-            "truncate pointer-events-none opacity-50",
+            "truncate pointer-events-none opacity-50 transition-opacity duration-100",
           )}
           style={{
             top: createGhost.top,
@@ -194,7 +194,7 @@ export function DayColumn({
           className={cn(
             "absolute inset-x-1 rounded-md px-2 py-1 overflow-hidden",
             "text-white text-xs font-medium leading-tight",
-            "truncate pointer-events-none",
+            "truncate pointer-events-none transition-opacity duration-100",
             crossDayGhost.overlap ? "opacity-60" : "opacity-50",
           )}
           style={{

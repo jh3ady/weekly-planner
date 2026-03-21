@@ -30,7 +30,7 @@ export default function Home() {
       </div>
 
       {/* Stats */}
-      <footer className="border-t p-4">
+      <footer className="border-t border-border shadow-[0_-1px_6px_0_hsl(var(--border)/0.4)] p-4">
         <StatsPanel />
       </footer>
     </div>

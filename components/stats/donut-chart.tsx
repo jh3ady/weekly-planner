@@ -29,6 +29,8 @@ export function DonutChart({ data, scope }: DonutChartProps) {
           innerRadius={50}
           outerRadius={80}
           paddingAngle={2}
+          isAnimationActive={true}
+          animationDuration={300}
         >
           {data.map((entry) => (
             <Cell key={entry.categoryId} fill={entry.color} />

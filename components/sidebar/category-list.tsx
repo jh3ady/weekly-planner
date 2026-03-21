@@ -58,7 +58,7 @@ export function CategoryList() {
           key={cat.id}
           onClick={() => dispatch({ type: "SELECT_CATEGORY", id: cat.id })}
           className={cn(
-            "group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
+            "group flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors duration-150",
             selectedCategoryId === cat.id
               ? "bg-accent ring-1 ring-ring/20"
               : "hover:bg-muted"

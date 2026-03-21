@@ -268,7 +268,7 @@ export function TimeBlock({
           "text-white text-xs font-medium leading-tight",
           "pointer-events-auto",
           isDragging ? "cursor-grabbing" : "cursor-grab",
-          "hover:brightness-110 transition-[filter]",
+          "hover:brightness-110 transition-[filter,opacity,transform] duration-150",
           isDragging && "z-10",
         )}
         style={{
