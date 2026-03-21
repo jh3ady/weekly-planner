@@ -209,17 +209,36 @@ export function DayColumn({
         {createGhost && (
           <div
             className={cn(
-              "absolute inset-x-1 rounded-md px-2 py-1 overflow-hidden",
+              "absolute inset-x-1 rounded-md overflow-hidden",
               "text-white text-xs font-medium leading-tight",
-              "truncate pointer-events-none opacity-50",
+              "pointer-events-none",
+              "border-2 border-dashed border-white/40",
+              "animate-in fade-in-0 duration-100",
             )}
             style={{
               top: createGhost.top,
               height: createGhost.height,
               backgroundColor: createGhost.color,
+              opacity: 0.6,
             }}
           >
-            <span className="truncate block">{createGhost.name}</span>
+            <div className="px-2 py-1 h-full flex flex-col justify-center">
+              <span className="truncate block">{createGhost.name}</span>
+              {createGhost.height >= 30 && (
+                <span className="text-[10px] text-white/70 font-mono">
+                  {(() => {
+                    const s = Math.min(dragState!.startHour, dragState!.endHour);
+                    const e = Math.max(dragState!.startHour, dragState!.endHour);
+                    const fmt = (h: number) => {
+                      const hrs = Math.floor(h);
+                      const mins = Math.round((h - hrs) * 60);
+                      return `${hrs}h${mins.toString().padStart(2, "0")}`;
+                    };
+                    return `${fmt(s)} — ${fmt(e === s ? e + 0.25 : e)}`;
+                  })()}
+                </span>
+              )}
+            </div>
           </div>
         )}
 
@@ -227,18 +246,23 @@ export function DayColumn({
         {crossDayGhost && (
           <div
             className={cn(
-              "absolute inset-x-1 rounded-md px-2 py-1 overflow-hidden",
+              "absolute inset-x-1 rounded-md overflow-hidden",
               "text-white text-xs font-medium leading-tight",
-              "truncate pointer-events-none",
-              crossDayGhost.overlap ? "opacity-60" : "opacity-50",
+              "pointer-events-none",
+              "border-2 border-dashed",
+              crossDayGhost.overlap ? "border-red-400/60" : "border-white/40",
+              "animate-in fade-in-0 duration-75",
             )}
             style={{
               top: crossDayGhost.startHour * HOUR_HEIGHT,
               height: (crossDayGhost.endHour - crossDayGhost.startHour) * HOUR_HEIGHT,
               backgroundColor: crossDayGhost.overlap ? "#EF4444" : crossDayGhost.color,
+              opacity: crossDayGhost.overlap ? 0.5 : 0.6,
             }}
           >
-            <span className="truncate block">{crossDayGhost.name}</span>
+            <div className="px-2 py-1 h-full flex flex-col justify-center">
+              <span className="truncate block">{crossDayGhost.name}</span>
+            </div>
           </div>
         )}
       </div>

@@ -255,6 +255,12 @@ export function TimeBlock({
   const top = displayStart * hourHeight;
   const height = (displayEnd - displayStart) * hourHeight;
 
+  const formatHour = (h: number) => {
+    const hours = Math.floor(h);
+    const minutes = Math.round((h - hours) * 60);
+    return `${hours}h${minutes.toString().padStart(2, "0")}`;
+  };
+
   return (
     <BlockPopover
       block={block}
@@ -266,16 +272,19 @@ export function TimeBlock({
         className={cn(
           "absolute inset-x-1 rounded-md overflow-hidden",
           "text-white text-xs font-medium leading-tight",
-          "pointer-events-auto",
-          isDragging ? "cursor-grabbing" : "cursor-grab",
-          "hover:brightness-110 transition-[filter,opacity,transform] duration-150",
-          isDragging && "z-10",
+          "pointer-events-auto select-none",
+          isDragging ? "cursor-grabbing z-30" : "cursor-grab",
+          "hover:brightness-110",
+          "transition-shadow duration-150",
+          isDragging && "shadow-lg shadow-black/25 ring-1 ring-white/20",
         )}
         style={{
           top,
           height,
           backgroundColor: category.color,
-          opacity: isOverlapping ? 0.6 : 1,
+          opacity: isOverlapping ? 0.5 : 1,
+          transform: isDragging ? "scale(1.02)" : "scale(1)",
+          transition: "transform 100ms ease, opacity 100ms ease, box-shadow 150ms ease",
         }}
         onPointerDown={handleBodyPointerDown}
         onPointerMove={handleBodyPointerMove}
@@ -283,29 +292,45 @@ export function TimeBlock({
       >
         {/* Top resize handle */}
         <div
-          className="absolute inset-x-0 top-0 h-[5px] cursor-row-resize z-20 hover:bg-white/20"
+          className="absolute inset-x-0 top-0 h-[6px] cursor-row-resize z-20 group"
           onPointerDown={(e) => handleResizePointerDown(e, "top")}
           onPointerMove={handleResizePointerMove}
           onPointerUp={handleResizePointerUp}
-        />
+        >
+          <div className="absolute inset-x-3 top-[2px] h-[2px] rounded-full bg-white/0 hover:bg-white/40 transition-colors" />
+        </div>
 
         {/* Red overlap overlay */}
         {isOverlapping && (
           <div className="absolute inset-0 bg-red-500/40 rounded-md pointer-events-none z-10" />
         )}
 
+        {/* Time label during drag/resize */}
+        {isDragging && (
+          <div className="absolute -top-5 left-1 text-[10px] font-mono text-muted-foreground bg-background/90 px-1 rounded shadow-sm z-40 whitespace-nowrap">
+            {formatHour(displayStart)} — {formatHour(displayEnd)}
+          </div>
+        )}
+
         {/* Block content */}
-        <div className="px-2 py-1">
+        <div className="px-2 py-1 h-full flex flex-col justify-center">
           <span className="truncate block">{category.name}</span>
+          {height >= 40 && !isDragging && (
+            <span className="text-[10px] text-white/70 truncate block">
+              {formatHour(block.startHour)} — {formatHour(block.endHour)}
+            </span>
+          )}
         </div>
 
         {/* Bottom resize handle */}
         <div
-          className="absolute inset-x-0 bottom-0 h-[5px] cursor-row-resize z-20 hover:bg-white/20"
+          className="absolute inset-x-0 bottom-0 h-[6px] cursor-row-resize z-20"
           onPointerDown={(e) => handleResizePointerDown(e, "bottom")}
           onPointerMove={handleResizePointerMove}
           onPointerUp={handleResizePointerUp}
-        />
+        >
+          <div className="absolute inset-x-3 bottom-[2px] h-[2px] rounded-full bg-white/0 hover:bg-white/40 transition-colors" />
+        </div>
       </div>
     </BlockPopover>
   );
