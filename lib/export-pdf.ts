@@ -24,6 +24,73 @@ function luminance(r: number, g: number, b: number): number {
   return 0.2126 * rs + 0.7152 * gs + 0.0722 * bs;
 }
 
+interface DonutSlice {
+  value: number;
+  color: string;
+  label: string;
+}
+
+/**
+ * Draw a donut chart in the PDF using arc approximation with bezier curves.
+ */
+function drawDonut(
+  pdf: jsPDF,
+  cx: number,
+  cy: number,
+  outerR: number,
+  innerR: number,
+  slices: DonutSlice[],
+) {
+  const total = slices.reduce((s, d) => s + d.value, 0);
+  if (total === 0) return;
+
+  let startAngle = -Math.PI / 2; // start at top
+
+  for (const slice of slices) {
+    const sweepAngle = (slice.value / total) * Math.PI * 2;
+    if (sweepAngle < 0.001) continue;
+
+    const [r, g, b] = hexToRgb(slice.color);
+    pdf.setFillColor(r, g, b);
+
+    // Draw the arc sector as a filled polygon (approximate with line segments)
+    const steps = Math.max(16, Math.ceil(sweepAngle / 0.05));
+    const points: [number, number][] = [];
+
+    // Outer arc (forward)
+    for (let i = 0; i <= steps; i++) {
+      const angle = startAngle + (i / steps) * sweepAngle;
+      points.push([cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR]);
+    }
+
+    // Inner arc (reverse)
+    for (let i = steps; i >= 0; i--) {
+      const angle = startAngle + (i / steps) * sweepAngle;
+      points.push([cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR]);
+    }
+
+    // Draw filled polygon
+    if (points.length > 2) {
+      pdf.setDrawColor(255);
+      pdf.setLineWidth(0.3);
+
+      // jsPDF lines() expects deltas from the first point
+      const [startX, startY] = points[0];
+      const deltas = points.slice(1).map(([x, y]) => [x - startX, y - startY]);
+
+      // Use triangle fan approach for filled shape
+      const pathLines: number[][] = [];
+      for (let i = 1; i < points.length; i++) {
+        pathLines.push([points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]]);
+      }
+
+      pdf.lines(pathLines, startX, startY, [1, 1], "F", true);
+    }
+
+    startAngle += sweepAngle;
+  }
+}
+
 export async function exportToPDF(
   categories: Category[],
   blocks: Block[],
@@ -181,6 +248,37 @@ export async function exportToPDF(
   pdf.text("Répartition du temps par catégorie", margin, margin + 13);
   pdf.setTextColor(0);
 
+  // Donut chart
+  const donutSlices: DonutSlice[] = stats.map((s) => ({
+    value: s.weeklyHours,
+    color: s.color,
+    label: s.name,
+  }));
+  if (unallocatedWeekly > 0) {
+    donutSlices.push({ value: unallocatedWeekly, color: "#E5E7EB", label: "Non alloué" });
+  }
+
+  const donutCx = pageW / 2;
+  const donutCy = margin + 38;
+  const donutOuterR = 18;
+  const donutInnerR = 10;
+
+  drawDonut(pdf, donutCx, donutCy, donutOuterR, donutInnerR, donutSlices);
+
+  // Legend next to donut
+  const legendX = donutCx + donutOuterR + 8;
+  let legendY = donutCy - (donutSlices.length * 4.5) / 2;
+  pdf.setFontSize(6.5);
+  for (const slice of donutSlices) {
+    const [r, g, b] = hexToRgb(slice.color);
+    pdf.setFillColor(r, g, b);
+    pdf.circle(legendX, legendY + 1, 1.2, "F");
+    pdf.setTextColor(60);
+    pdf.setFont("helvetica", "normal");
+    pdf.text(slice.label, legendX + 3, legendY + 2);
+    legendY += 4.5;
+  }
+
   const scopes: { label: string; multiplier: number }[] = [
     { label: "Semaine", multiplier: 1 },
     { label: "Mois (x4.33)", multiplier: MONTHLY_MULTIPLIER },
@@ -188,7 +286,7 @@ export async function exportToPDF(
   ];
 
   const tableW = (pageW - margin * 2 - 20) / 3;
-  const tableStartY = margin + 20;
+  const tableStartY = donutCy + donutOuterR + 10;
 
   for (let t = 0; t < scopes.length; t++) {
     const scope = scopes[t];
