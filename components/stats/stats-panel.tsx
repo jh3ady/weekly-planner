@@ -64,11 +64,14 @@ export function StatsPanel() {
     const total = HOURS_PER_WEEK * multiplier;
 
     return (
-      <div className="space-y-2">
-        <DonutChart data={donutData} />
-        {label && (
-          <p className="text-xs text-muted-foreground">{label}</p>
-        )}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-6">
+        <div className="shrink-0 lg:w-[220px]">
+          <DonutChart data={donutData} />
+          {label && (
+            <p className="text-center text-xs text-muted-foreground">{label}</p>
+          )}
+        </div>
+        <div className="flex-1 min-w-0 space-y-1">
         <ul className="space-y-1">
           {stats.map((s) => (
             <li
@@ -107,6 +110,7 @@ export function StatsPanel() {
         <p className="border-t pt-2 text-right text-sm font-medium">
           Total : {formatHours(total)}
         </p>
+        </div>
       </div>
     );
   }
