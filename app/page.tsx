@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { usePlanner } from "@/lib/store";
 import { EmptyState } from "@/components/empty-state";
 import { CategoryList } from "@/components/sidebar/category-list";
@@ -14,13 +14,46 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { MenuIcon, ChevronUpIcon, ChevronDownIcon } from "lucide-react";
+import { MenuIcon, ChevronUpIcon, ChevronDownIcon, GripHorizontalIcon } from "lucide-react";
+
+const MIN_STATS_HEIGHT = 60;
+const MAX_STATS_HEIGHT = 500;
+const DEFAULT_STATS_HEIGHT = 220;
 
 export default function Home() {
   const { categories } = usePlanner();
   const isEmpty = categories.length === 0;
   const [sheetOpen, setSheetOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(true);
+  const [statsHeight, setStatsHeight] = useState(DEFAULT_STATS_HEIGHT);
+  const resizeRef = useRef<{ startY: number; startHeight: number } | null>(null);
+
+  const handleResizePointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      e.preventDefault();
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      resizeRef.current = { startY: e.clientY, startHeight: statsHeight };
+    },
+    [statsHeight],
+  );
+
+  const handleResizePointerMove = useCallback(
+    (e: React.PointerEvent) => {
+      if (!resizeRef.current) return;
+      e.preventDefault();
+      const delta = resizeRef.current.startY - e.clientY; // dragging up = larger
+      const newHeight = Math.max(
+        MIN_STATS_HEIGHT,
+        Math.min(MAX_STATS_HEIGHT, resizeRef.current.startHeight + delta),
+      );
+      setStatsHeight(newHeight);
+    },
+    [],
+  );
+
+  const handleResizePointerUp = useCallback(() => {
+    resizeRef.current = null;
+  }, []);
 
   const sidebarContent = (
     <>
@@ -74,16 +107,33 @@ export default function Home() {
       </div>
 
       {/* Stats */}
-      <footer className="border-t border-border shadow-[0_-1px_6px_0_hsl(var(--border)/0.4)]">
-        <button
-          onClick={() => setStatsOpen((o) => !o)}
-          className="flex w-full items-center justify-between px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
-        >
-          Statistiques
-          {statsOpen ? <ChevronDownIcon className="size-4" /> : <ChevronUpIcon className="size-4" />}
-        </button>
+      <footer className="border-t border-border shadow-[0_-1px_6px_0_hsl(var(--border)/0.4)] flex flex-col shrink-0">
+        {/* Resize handle + toggle */}
+        <div className="flex items-center">
+          {statsOpen && (
+            <div
+              className="flex-1 flex justify-center cursor-row-resize py-1 group touch-none"
+              onPointerDown={handleResizePointerDown}
+              onPointerMove={handleResizePointerMove}
+              onPointerUp={handleResizePointerUp}
+            >
+              <GripHorizontalIcon className="size-4 text-muted-foreground/40 group-hover:text-muted-foreground transition-colors" />
+            </div>
+          )}
+          <button
+            onClick={() => setStatsOpen((o) => !o)}
+            className="flex items-center gap-1.5 px-4 py-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors shrink-0"
+          >
+            Statistiques
+            {statsOpen ? <ChevronDownIcon className="size-3.5" /> : <ChevronUpIcon className="size-3.5" />}
+          </button>
+        </div>
+
         {statsOpen && (
-          <div className="px-4 pb-4">
+          <div
+            className="overflow-y-auto px-4 pb-4"
+            style={{ height: statsHeight }}
+          >
             <StatsPanel />
           </div>
         )}
