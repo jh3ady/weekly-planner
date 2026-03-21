@@ -290,9 +290,10 @@ export function WeekGrid() {
       <div className="hidden lg:flex lg:flex-col lg:h-full">
         {/* Header row: time gutter + day labels */}
         <div
-          className="grid border-b"
+          className="grid border-b overflow-y-auto"
           style={{
             gridTemplateColumns: `${TIME_GUTTER_WIDTH}px repeat(7, 1fr)`,
+            scrollbarGutter: "stable",
           }}
         >
           <div className="border-r" />
@@ -307,7 +308,7 @@ export function WeekGrid() {
         </div>
 
         {/* Scrollable grid body */}
-        <div ref={scrollRef} className="flex-1 overflow-y-auto">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto" style={{ scrollbarGutter: "stable" }}>
           <div
             ref={gridRef}
             className="grid"
