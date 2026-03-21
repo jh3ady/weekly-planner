@@ -14,9 +14,25 @@ interface DayColumnProps {
   day: Day;
   blocks: Block[];
   categories: Category[];
+  allBlocks: Block[];
+  onMoveStart?: (blockId: string, pointerId: number, offsetY: number) => void;
+  ghostBlock?: {
+    startHour: number;
+    endHour: number;
+    color: string;
+    name: string;
+    overlap: boolean;
+  } | null;
 }
 
-export function DayColumn({ day, blocks, categories }: DayColumnProps) {
+export function DayColumn({
+  day,
+  blocks,
+  categories,
+  allBlocks,
+  onMoveStart,
+  ghostBlock: crossDayGhost,
+}: DayColumnProps) {
   const { selectedCategoryId } = usePlanner();
   const dispatch = usePlannerDispatch();
   const columnRef = useRef<HTMLDivElement>(null);
@@ -96,8 +112,8 @@ export function DayColumn({ day, blocks, categories }: DayColumnProps) {
     [dragState, selectedCategoryId, blocks, day, dispatch],
   );
 
-  // Compute ghost block visual properties
-  const ghostBlock = (() => {
+  // Compute ghost block visual properties for drag-to-create
+  const createGhost = (() => {
     if (!dragState || selectedCategoryId === null) return null;
     const category = categories.find((c) => c.id === selectedCategoryId);
     if (!category) return null;
@@ -117,6 +133,7 @@ export function DayColumn({ day, blocks, categories }: DayColumnProps) {
   return (
     <div
       ref={columnRef}
+      data-day={day}
       className={cn(
         "relative border-r last:border-r-0",
         selectedCategoryId !== null && "cursor-crosshair",
@@ -137,34 +154,56 @@ export function DayColumn({ day, blocks, categories }: DayColumnProps) {
 
       {/* Blocks */}
       {blocks.map((block) => {
-        const category = categories.find((c) => c.id === block.categoryId);
-        if (!category) return null;
+        const cat = categories.find((c) => c.id === block.categoryId);
+        if (!cat) return null;
 
         return (
           <TimeBlock
             key={block.id}
             block={block}
-            category={category}
+            category={cat}
             hourHeight={HOUR_HEIGHT}
+            columnRef={columnRef}
+            allBlocks={allBlocks}
+            onMoveStart={onMoveStart}
           />
         );
       })}
 
-      {/* Ghost block while dragging */}
-      {ghostBlock && (
+      {/* Ghost block while drag-to-create */}
+      {createGhost && (
         <div
           className={cn(
             "absolute inset-x-1 rounded-md px-2 py-1 overflow-hidden",
             "text-white text-xs font-medium leading-tight",
-            "truncate pointer-events-none opacity-50"
+            "truncate pointer-events-none opacity-50",
           )}
           style={{
-            top: ghostBlock.top,
-            height: ghostBlock.height,
-            backgroundColor: ghostBlock.color,
+            top: createGhost.top,
+            height: createGhost.height,
+            backgroundColor: createGhost.color,
           }}
         >
-          <span className="truncate block">{ghostBlock.name}</span>
+          <span className="truncate block">{createGhost.name}</span>
+        </div>
+      )}
+
+      {/* Ghost block for cross-day move */}
+      {crossDayGhost && (
+        <div
+          className={cn(
+            "absolute inset-x-1 rounded-md px-2 py-1 overflow-hidden",
+            "text-white text-xs font-medium leading-tight",
+            "truncate pointer-events-none",
+            crossDayGhost.overlap ? "opacity-60" : "opacity-50",
+          )}
+          style={{
+            top: crossDayGhost.startHour * HOUR_HEIGHT,
+            height: (crossDayGhost.endHour - crossDayGhost.startHour) * HOUR_HEIGHT,
+            backgroundColor: crossDayGhost.overlap ? "#EF4444" : crossDayGhost.color,
+          }}
+        >
+          <span className="truncate block">{crossDayGhost.name}</span>
         </div>
       )}
     </div>
