@@ -43,7 +43,7 @@ export function BlockPopover({
 
   return (
     <Popover open={open} onOpenChange={(o) => onOpenChange(o)}>
-      <PopoverTrigger render={(props) => <div {...props}>{children}</div>} />
+      <PopoverTrigger nativeButton={false} render={(props) => <div {...props}>{children}</div>} />
       <PopoverContent side="right" sideOffset={8} className="w-64">
         <div className="flex flex-col gap-3">
           {/* Category selector */}
