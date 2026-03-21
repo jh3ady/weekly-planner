@@ -245,8 +245,8 @@ export async function exportToPDF(
       pdf.setTextColor(80);
       pdf.text(hours.toFixed(1) + "h", tableX + tableW - 30, y + 3.8);
 
-      // Percentage
-      const pct = (s.weeklyHours / HOURS_PER_WEEK) * 100;
+      // Percentage (relative to total effort, not 168h)
+      const pct = totalWeekly > 0 ? (s.weeklyHours / totalWeekly) * 100 : 0;
       pdf.text(pct.toFixed(1) + "%", tableX + tableW - 8, y + 3.8);
 
       y += rowH;
@@ -286,10 +286,10 @@ export async function exportToPDF(
     pdf.setFont("helvetica", "bold");
     pdf.setFontSize(7);
     pdf.setTextColor(30);
-    pdf.text("Total", tableX + 2, y + 4);
+    pdf.text("Total effort", tableX + 2, y + 4);
 
-    const totalHours = HOURS_PER_WEEK * scope.multiplier;
-    pdf.text(totalHours.toFixed(1) + "h", tableX + tableW - 30, y + 4);
+    const effortHours = totalWeekly * scope.multiplier;
+    pdf.text(effortHours.toFixed(1) + "h", tableX + tableW - 30, y + 4);
     pdf.text("100%", tableX + tableW - 8, y + 4);
 
     y += totalH + 4;
@@ -298,11 +298,10 @@ export async function exportToPDF(
     pdf.setFont("helvetica", "normal");
     pdf.setFontSize(6.5);
     pdf.setTextColor(100);
-    const allocHours = totalWeekly * scope.multiplier;
-    const allocPct = (totalWeekly / HOURS_PER_WEEK) * 100;
+    const occupiedPct = (occupiedWeekly / HOURS_PER_WEEK) * 100;
     const freePct = (unallocatedWeekly / HOURS_PER_WEEK) * 100;
     pdf.text(
-      `Alloué : ${allocHours.toFixed(1)}h (${allocPct.toFixed(1)}%)  —  Libre : ${(unallocatedWeekly * scope.multiplier).toFixed(1)}h (${freePct.toFixed(1)}%)`,
+      `Occupé : ${(occupiedWeekly * scope.multiplier).toFixed(1)}h (${occupiedPct.toFixed(1)}%)  —  Libre : ${(unallocatedWeekly * scope.multiplier).toFixed(1)}h (${freePct.toFixed(1)}%)`,
       tableX,
       y,
     );

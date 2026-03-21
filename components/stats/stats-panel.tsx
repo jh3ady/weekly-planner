@@ -48,6 +48,7 @@ export function StatsPanel() {
     const multiplier = MULTIPLIERS[scope];
     const label = SCOPE_LABELS[scope];
 
+    // Donut uses clock hours (occupied + unallocated = 168h)
     const donutData: DonutEntry[] = stats.map((s) => ({
       name: s.name,
       value: s.weeklyHours * multiplier,
@@ -61,8 +62,6 @@ export function StatsPanel() {
         color: UNALLOCATED_COLOR,
       });
     }
-
-    const total = HOURS_PER_WEEK * multiplier;
 
     return (
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-6">
@@ -88,7 +87,7 @@ export function StatsPanel() {
                 {formatHours(s.weeklyHours * multiplier)}
               </span>
               <span className="w-10 text-right tabular-nums text-muted-foreground">
-                {((s.weeklyHours / HOURS_PER_WEEK) * 100).toFixed(0)}%
+                {totalWeekly > 0 ? ((s.weeklyHours / totalWeekly) * 100).toFixed(0) : 0}%
               </span>
             </li>
           ))}
@@ -108,9 +107,14 @@ export function StatsPanel() {
             </li>
           )}
         </ul>
-        <p className="border-t pt-2 text-right text-sm font-medium">
-          Total : {formatHours(total)}
-        </p>
+        <div className="border-t pt-2 flex justify-between text-sm">
+          <span className="text-muted-foreground">
+            Occupé : {formatHours(occupiedWeekly * multiplier)} · Libre : {formatHours(unallocatedWeekly * multiplier)}
+          </span>
+          <span className="font-medium">
+            Total effort : {formatHours(totalWeekly * multiplier)}
+          </span>
+        </div>
         </div>
       </div>
     );
