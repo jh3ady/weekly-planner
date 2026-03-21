@@ -27,8 +27,6 @@ export default function Home() {
   const dispatch = usePlannerDispatch();
   const isEmpty = categories.length === 0;
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const calendarRef = useRef<HTMLElement>(null);
-  const statsRef = useRef<HTMLDivElement>(null);
   const [pdfLoading, setPdfLoading] = useState(false);
 
   const handleExport = useCallback(() => {
@@ -62,24 +60,14 @@ export default function Home() {
   const [statsHeight, setStatsHeight] = useState(DEFAULT_STATS_HEIGHT);
 
   const handlePDFExport = useCallback(async () => {
-    if (!calendarRef.current || pdfLoading) return;
+    if (pdfLoading) return;
     setPdfLoading(true);
     try {
-      // If stats are collapsed, temporarily expand them for capture
-      const wasCollapsed = !statsOpen;
-      if (wasCollapsed) {
-        setStatsOpen(true);
-        // Wait for the DOM to update after expanding
-        await new Promise((r) => setTimeout(r, 300));
-      }
-      await exportToPDF(calendarRef.current, statsRef.current);
-      if (wasCollapsed) {
-        setStatsOpen(false);
-      }
+      await exportToPDF(categories, blocks);
     } finally {
       setPdfLoading(false);
     }
-  }, [pdfLoading, statsOpen]);
+  }, [pdfLoading, categories, blocks]);
   const resizeRef = useRef<{ startY: number; startHeight: number } | null>(null);
 
   const handleResizePointerDown = useCallback(
@@ -198,7 +186,7 @@ export default function Home() {
         </aside>
 
         {/* Calendar */}
-        <main ref={calendarRef} className="flex-1 overflow-hidden p-4">
+        <main className="flex-1 overflow-hidden p-4">
           {isEmpty ? <EmptyState /> : <WeekGrid />}
         </main>
       </div>
@@ -228,7 +216,6 @@ export default function Home() {
 
         {statsOpen && (
           <div
-            ref={statsRef}
             className="overflow-y-auto px-4 pb-4"
             style={{ height: statsHeight }}
           >
