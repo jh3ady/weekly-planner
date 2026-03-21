@@ -1,26 +1,69 @@
 "use client";
 
+import { useState } from "react";
 import { usePlanner } from "@/lib/store";
 import { EmptyState } from "@/components/empty-state";
 import { CategoryList } from "@/components/sidebar/category-list";
 import { WeekGrid } from "@/components/calendar/week-grid";
 import { StatsPanel } from "@/components/stats/stats-panel";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { MenuIcon } from "lucide-react";
 
 export default function Home() {
-  const { categories, blocks } = usePlanner();
+  const { categories } = usePlanner();
   const isEmpty = categories.length === 0;
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  const sidebarContent = (
+    <>
+      <p className="mb-2 text-sm font-medium text-muted-foreground">
+        Catégories
+      </p>
+      <CategoryList />
+    </>
+  );
 
   return (
     <div className="flex h-screen flex-col overflow-hidden">
-      <header className="border-b px-6 py-4">
+      <header className="border-b px-4 py-4 flex items-center gap-3">
+        {/* Mobile menu trigger — hidden on desktop */}
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+          <SheetTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="lg:hidden"
+                aria-label="Ouvrir le menu"
+              />
+            }
+          >
+            <MenuIcon className="size-4" />
+          </SheetTrigger>
+          <SheetContent side="left">
+            <SheetHeader>
+              <SheetTitle>Catégories</SheetTitle>
+            </SheetHeader>
+            <div className="px-4 pb-4">
+              <CategoryList />
+            </div>
+          </SheetContent>
+        </Sheet>
+
         <h1 className="text-xl font-bold tracking-tight">Weekly Planner</h1>
       </header>
 
       <div className="flex flex-1 flex-col overflow-hidden lg:flex-row">
-        {/* Sidebar */}
-        <aside className="w-full border-b p-4 lg:w-64 lg:border-b-0 lg:border-r">
-          <p className="mb-2 text-sm font-medium text-muted-foreground">Catégories</p>
-          <CategoryList />
+        {/* Desktop sidebar — hidden on mobile */}
+        <aside className="hidden lg:block w-64 border-r p-4 shrink-0">
+          {sidebarContent}
         </aside>
 
         {/* Calendar */}
