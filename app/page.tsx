@@ -70,12 +70,12 @@ export default function Home() {
         <main className="flex-1 overflow-hidden p-4">
           {isEmpty ? <EmptyState /> : <WeekGrid />}
         </main>
-      </div>
 
-      {/* Stats */}
-      <footer className="border-t border-border shadow-[0_-1px_6px_0_hsl(var(--border)/0.4)] p-4">
-        <StatsPanel />
-      </footer>
+        {/* Stats — right panel on desktop, bottom on mobile */}
+        <aside className="shrink-0 border-t lg:border-t-0 lg:border-l border-border p-4 lg:w-72 lg:overflow-y-auto">
+          <StatsPanel />
+        </aside>
+      </div>
     </div>
   );
 }
