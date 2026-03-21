@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback } from "react";
 import { usePlanner, usePlannerDispatch } from "@/lib/store";
 import { downloadJSON, importFromJSON } from "@/lib/storage";
+import { exportToPDF } from "@/lib/export-pdf";
 import { EmptyState } from "@/components/empty-state";
 import { CategoryList } from "@/components/sidebar/category-list";
 import { WeekGrid } from "@/components/calendar/week-grid";
@@ -15,7 +16,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { MenuIcon, ChevronUpIcon, ChevronDownIcon, GripHorizontalIcon, DownloadIcon, UploadIcon } from "lucide-react";
+import { MenuIcon, ChevronUpIcon, ChevronDownIcon, GripHorizontalIcon, DownloadIcon, UploadIcon, FileDownIcon, LoaderIcon } from "lucide-react";
 
 const MIN_STATS_HEIGHT = 60;
 const MAX_STATS_HEIGHT = 500;
@@ -26,6 +27,9 @@ export default function Home() {
   const dispatch = usePlannerDispatch();
   const isEmpty = categories.length === 0;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const calendarRef = useRef<HTMLElement>(null);
+  const statsRef = useRef<HTMLDivElement>(null);
+  const [pdfLoading, setPdfLoading] = useState(false);
 
   const handleExport = useCallback(() => {
     downloadJSON({ categories, blocks });
@@ -56,6 +60,26 @@ export default function Home() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [statsOpen, setStatsOpen] = useState(true);
   const [statsHeight, setStatsHeight] = useState(DEFAULT_STATS_HEIGHT);
+
+  const handlePDFExport = useCallback(async () => {
+    if (!calendarRef.current || pdfLoading) return;
+    setPdfLoading(true);
+    try {
+      // If stats are collapsed, temporarily expand them for capture
+      const wasCollapsed = !statsOpen;
+      if (wasCollapsed) {
+        setStatsOpen(true);
+        // Wait for the DOM to update after expanding
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      await exportToPDF(calendarRef.current, statsRef.current);
+      if (wasCollapsed) {
+        setStatsOpen(false);
+      }
+    } finally {
+      setPdfLoading(false);
+    }
+  }, [pdfLoading, statsOpen]);
   const resizeRef = useRef<{ startY: number; startHeight: number } | null>(null);
 
   const handleResizePointerDown = useCallback(
@@ -142,6 +166,20 @@ export default function Home() {
           >
             <DownloadIcon className="size-4" />
           </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={handlePDFExport}
+            disabled={pdfLoading}
+            aria-label="Exporter en PDF"
+            title="Exporter en PDF"
+          >
+            {pdfLoading ? (
+              <LoaderIcon className="size-4 animate-spin" />
+            ) : (
+              <FileDownIcon className="size-4" />
+            )}
+          </Button>
         </div>
 
         <input
@@ -160,7 +198,7 @@ export default function Home() {
         </aside>
 
         {/* Calendar */}
-        <main className="flex-1 overflow-hidden p-4">
+        <main ref={calendarRef} className="flex-1 overflow-hidden p-4">
           {isEmpty ? <EmptyState /> : <WeekGrid />}
         </main>
       </div>
@@ -190,6 +228,7 @@ export default function Home() {
 
         {statsOpen && (
           <div
+            ref={statsRef}
             className="overflow-y-auto px-4 pb-4"
             style={{ height: statsHeight }}
           >
