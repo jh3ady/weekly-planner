@@ -14,12 +14,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { MenuIcon } from "lucide-react";
+import { MenuIcon, ChevronUpIcon, ChevronDownIcon } from "lucide-react";
 
 export default function Home() {
   const { categories } = usePlanner();
   const isEmpty = categories.length === 0;
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(true);
 
   const sidebarContent = (
     <>
@@ -70,12 +71,23 @@ export default function Home() {
         <main className="flex-1 overflow-hidden p-4">
           {isEmpty ? <EmptyState /> : <WeekGrid />}
         </main>
-
-        {/* Stats — right panel on desktop, bottom on mobile */}
-        <aside className="shrink-0 border-t lg:border-t-0 lg:border-l border-border p-4 lg:w-72 lg:overflow-y-auto">
-          <StatsPanel />
-        </aside>
       </div>
+
+      {/* Stats */}
+      <footer className="border-t border-border shadow-[0_-1px_6px_0_hsl(var(--border)/0.4)]">
+        <button
+          onClick={() => setStatsOpen((o) => !o)}
+          className="flex w-full items-center justify-between px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
+        >
+          Statistiques
+          {statsOpen ? <ChevronDownIcon className="size-4" /> : <ChevronUpIcon className="size-4" />}
+        </button>
+        {statsOpen && (
+          <div className="px-4 pb-4">
+            <StatsPanel />
+          </div>
+        )}
+      </footer>
     </div>
   );
 }
