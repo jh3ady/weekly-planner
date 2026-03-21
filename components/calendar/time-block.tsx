@@ -5,7 +5,7 @@ import type { Block, Category } from "@/lib/types";
 import { MIN_BLOCK_DURATION } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { usePlanner, usePlannerDispatch } from "@/lib/store";
-import { snapToQuarter, hasOverlap } from "@/lib/validation";
+import { snapToQuarter } from "@/lib/validation";
 import { BlockPopover } from "./block-popover";
 
 interface TimeBlockProps {
@@ -15,6 +15,8 @@ interface TimeBlockProps {
   columnRef: React.RefObject<HTMLDivElement | null>;
   allBlocks: Block[];
   onMoveStart?: (blockId: string, pointerId: number, offsetY: number) => void;
+  layoutColumn?: number;
+  layoutTotalColumns?: number;
 }
 
 type ResizeEdge = "top" | "bottom";
@@ -26,6 +28,8 @@ export function TimeBlock({
   columnRef,
   allBlocks,
   onMoveStart,
+  layoutColumn = 0,
+  layoutTotalColumns = 1,
 }: TimeBlockProps) {
   const [popoverOpen, setPopoverOpen] = useState(false);
   const { categories } = usePlanner();
@@ -36,14 +40,12 @@ export function TimeBlock({
     edge: ResizeEdge;
     startHour: number;
     endHour: number;
-    overlap: boolean;
   } | null>(null);
 
   // Move state (same-day)
   const [moveState, setMoveState] = useState<{
     startHour: number;
     endHour: number;
-    overlap: boolean;
   } | null>(null);
 
   // Track if we actually moved during pointer-down, to differentiate click vs drag
@@ -74,7 +76,6 @@ export function TimeBlock({
         edge,
         startHour: block.startHour,
         endHour: block.endHour,
-        overlap: false,
       });
     },
     [block.startHour, block.endHour],
@@ -95,17 +96,10 @@ export function TimeBlock({
         newStart = Math.min(newEnd - MIN_BLOCK_DURATION, hour);
       }
 
-      const wouldOverlap = hasOverlap(
-        allBlocks,
-        { day: block.day, startHour: newStart, endHour: newEnd },
-        block.id,
-      );
-
       setResizeState({
         ...resizeState,
         startHour: newStart,
         endHour: newEnd,
-        overlap: wouldOverlap,
       });
     },
     [resizeState, yToHour, block.day, block.id, allBlocks],
@@ -116,16 +110,14 @@ export function TimeBlock({
       if (!resizeState) return;
       e.preventDefault();
 
-      if (!resizeState.overlap) {
-        dispatch({
-          type: "UPDATE_BLOCK",
-          id: block.id,
-          updates: {
-            startHour: resizeState.startHour,
-            endHour: resizeState.endHour,
-          },
-        });
-      }
+      dispatch({
+        type: "UPDATE_BLOCK",
+        id: block.id,
+        updates: {
+          startHour: resizeState.startHour,
+          endHour: resizeState.endHour,
+        },
+      });
 
       setResizeState(null);
       didDrag.current = true; // prevent click from opening dialog
@@ -193,16 +185,9 @@ export function TimeBlock({
         newStart = 24 - duration;
       }
 
-      const wouldOverlap = hasOverlap(
-        allBlocks,
-        { day: block.day, startHour: newStart, endHour: newEnd },
-        block.id,
-      );
-
       setMoveState({
         startHour: newStart,
         endHour: newEnd,
-        overlap: wouldOverlap,
       });
     },
     [hourHeight, block.day, block.id, allBlocks, onMoveStart],
@@ -214,16 +199,14 @@ export function TimeBlock({
       moveOrigin.current = null;
 
       if (moveState) {
-        if (!moveState.overlap) {
-          dispatch({
-            type: "UPDATE_BLOCK",
-            id: block.id,
-            updates: {
-              startHour: moveState.startHour,
-              endHour: moveState.endHour,
-            },
-          });
-        }
+        dispatch({
+          type: "UPDATE_BLOCK",
+          id: block.id,
+          updates: {
+            startHour: moveState.startHour,
+            endHour: moveState.endHour,
+          },
+        });
         setMoveState(null);
       }
     },
@@ -255,11 +238,15 @@ export function TimeBlock({
       ? moveState.endHour
       : block.endHour;
 
-  const isOverlapping = resizeState?.overlap || moveState?.overlap || false;
   const isDragging = !!resizeState || !!moveState;
 
   const top = displayStart * hourHeight;
   const height = (displayEnd - displayStart) * hourHeight;
+
+  // Overlap layout: position block in its column
+  const colWidth = 100 / layoutTotalColumns;
+  const left = `${layoutColumn * colWidth}%`;
+  const width = `${colWidth}%`;
 
   const formatHour = (h: number) => {
     const hours = Math.floor(h);
@@ -276,7 +263,7 @@ export function TimeBlock({
     >
       <div
         className={cn(
-          "absolute inset-x-1 rounded-md overflow-hidden",
+          "absolute rounded-md overflow-hidden",
           "text-white text-xs font-medium leading-tight",
           "pointer-events-auto select-none",
           isDragging ? "cursor-grabbing z-30" : "cursor-grab",
@@ -287,10 +274,11 @@ export function TimeBlock({
         style={{
           top,
           height,
+          left: isDragging ? "2px" : `calc(${left} + 2px)`,
+          width: isDragging ? "calc(100% - 4px)" : `calc(${width} - 4px)`,
           backgroundColor: category.color,
-          opacity: isOverlapping ? 0.5 : 1,
           transform: isDragging ? "scale(1.02)" : "scale(1)",
-          transition: "transform 100ms ease, opacity 100ms ease, box-shadow 150ms ease",
+          transition: "transform 100ms ease, box-shadow 150ms ease",
         }}
         onPointerDown={handleBodyPointerDown}
         onPointerMove={handleBodyPointerMove}
@@ -306,11 +294,6 @@ export function TimeBlock({
         >
           <div className="absolute inset-x-3 top-[2px] h-[2px] rounded-full bg-white/0 hover:bg-white/40 transition-colors" />
         </div>
-
-        {/* Red overlap overlay */}
-        {isOverlapping && (
-          <div className="absolute inset-0 bg-red-500/40 rounded-md pointer-events-none z-10" />
-        )}
 
         {/* Time label during drag/resize */}
         {isDragging && (

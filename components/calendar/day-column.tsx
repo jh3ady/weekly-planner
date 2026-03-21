@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import type { Day, Block, Category } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { usePlanner, usePlannerDispatch } from "@/lib/store";
-import { snapToQuarter, clampBlock } from "@/lib/validation";
+import { snapToQuarter } from "@/lib/validation";
+import { computeOverlapLayout } from "@/lib/overlap-layout";
 import { TimeBlock } from "./time-block";
 import { BlockCreateDialog } from "./block-create-dialog";
 
@@ -110,21 +111,13 @@ export function DayColumn({
       const rawEnd = Math.max(dragState.startHour, dragState.endHour);
       const endHour = rawEnd === rawStart ? rawEnd + 0.25 : rawEnd;
 
-      const clamped = clampBlock(blocks, {
+      dispatch({
+        type: "ADD_BLOCK",
+        categoryId: selectedCategoryId,
         day,
         startHour: rawStart,
         endHour,
       });
-
-      if (clamped) {
-        dispatch({
-          type: "ADD_BLOCK",
-          categoryId: selectedCategoryId,
-          day: clamped.day,
-          startHour: clamped.startHour,
-          endHour: clamped.endHour,
-        });
-      }
 
       setDragState(null);
     },
@@ -188,22 +181,28 @@ export function DayColumn({
         ))}
 
         {/* Blocks */}
-        {blocks.map((block) => {
-          const cat = categories.find((c) => c.id === block.categoryId);
-          if (!cat) return null;
+        {(() => {
+          const layout = computeOverlapLayout(blocks);
+          return blocks.map((block) => {
+            const cat = categories.find((c) => c.id === block.categoryId);
+            if (!cat) return null;
+            const layoutInfo = layout.get(block.id);
 
-          return (
-            <TimeBlock
-              key={block.id}
-              block={block}
-              category={cat}
-              hourHeight={HOUR_HEIGHT}
-              columnRef={columnRef}
-              allBlocks={allBlocks}
-              onMoveStart={onMoveStart}
-            />
-          );
-        })}
+            return (
+              <TimeBlock
+                key={block.id}
+                block={block}
+                category={cat}
+                hourHeight={HOUR_HEIGHT}
+                columnRef={columnRef}
+                allBlocks={allBlocks}
+                onMoveStart={onMoveStart}
+                layoutColumn={layoutInfo?.column ?? 0}
+                layoutTotalColumns={layoutInfo?.totalColumns ?? 1}
+              />
+            );
+          });
+        })()}
 
         {/* Ghost block while drag-to-create */}
         {createGhost && (

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useCallback, useState } from "react";
 import { usePlanner, usePlannerDispatch } from "@/lib/store";
 import { DAY_LABELS, DEFAULT_VISIBLE_START, type Day } from "@/lib/types";
-import { snapToQuarter, hasOverlap } from "@/lib/validation";
+import { snapToQuarter } from "@/lib/validation";
 import { DayColumn, HOUR_HEIGHT } from "./day-column";
 import { Button } from "@/components/ui/button";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
@@ -26,7 +26,6 @@ interface MoveDragState {
   currentEnd: number;
   offsetY: number;
   pointerId: number;
-  overlap: boolean;
 }
 
 export function WeekGrid() {
@@ -82,7 +81,6 @@ export function WeekGrid() {
         currentEnd: block.endHour,
         offsetY,
         pointerId,
-        overlap: false,
       });
 
       if (gridRef.current) {
@@ -116,12 +114,6 @@ export function WeekGrid() {
         newStart = 24 - duration;
       }
 
-      const wouldOverlap = hasOverlap(
-        blocks,
-        { day, startHour: newStart, endHour: newEnd },
-        moveDrag.blockId,
-      );
-
       setMoveDrag((prev) =>
         prev
           ? {
@@ -129,7 +121,6 @@ export function WeekGrid() {
               currentDay: day,
               currentStart: newStart,
               currentEnd: newEnd,
-              overlap: wouldOverlap,
             }
           : null,
       );
@@ -141,17 +132,15 @@ export function WeekGrid() {
     (e: React.PointerEvent) => {
       if (!moveDrag) return;
 
-      if (!moveDrag.overlap) {
-        dispatch({
-          type: "UPDATE_BLOCK",
-          id: moveDrag.blockId,
-          updates: {
-            day: moveDrag.currentDay,
-            startHour: moveDrag.currentStart,
-            endHour: moveDrag.currentEnd,
-          },
-        });
-      }
+      dispatch({
+        type: "UPDATE_BLOCK",
+        id: moveDrag.blockId,
+        updates: {
+          day: moveDrag.currentDay,
+          startHour: moveDrag.currentStart,
+          endHour: moveDrag.currentEnd,
+        },
+      });
 
       setMoveDrag(null);
     },
@@ -173,7 +162,7 @@ export function WeekGrid() {
       endHour: moveDrag.currentEnd,
       color: category.color,
       name: category.name,
-      overlap: moveDrag.overlap,
+      overlap: false,
     };
   };
 
