@@ -1,4 +1,4 @@
-import type { Block, Category } from "./types";
+import type { Block, Category, Day } from "./types";
 import { MONTHLY_MULTIPLIER, YEARLY_MULTIPLIER } from "./types";
 
 export interface CategoryStats {
@@ -39,4 +39,39 @@ export function computeStats(
       percentage: (hours / totalWeekly) * 100,
     };
   });
+}
+
+/**
+ * Compute the actual clock hours occupied in the week by merging
+ * overlapping intervals. Two blocks at the same time = 1 clock hour, not 2.
+ */
+export function computeOccupiedHours(blocks: Block[]): number {
+  let total = 0;
+
+  for (let d = 0; d < 7; d++) {
+    const dayBlocks = blocks
+      .filter((b) => b.day === (d as Day))
+      .map((b) => ({ start: b.startHour, end: b.endHour }))
+      .sort((a, b) => a.start - b.start);
+
+    if (dayBlocks.length === 0) continue;
+
+    let mergedStart = dayBlocks[0].start;
+    let mergedEnd = dayBlocks[0].end;
+
+    for (let i = 1; i < dayBlocks.length; i++) {
+      if (dayBlocks[i].start < mergedEnd) {
+        // Overlapping — extend
+        mergedEnd = Math.max(mergedEnd, dayBlocks[i].end);
+      } else {
+        // Gap — flush previous
+        total += mergedEnd - mergedStart;
+        mergedStart = dayBlocks[i].start;
+        mergedEnd = dayBlocks[i].end;
+      }
+    }
+    total += mergedEnd - mergedStart;
+  }
+
+  return total;
 }

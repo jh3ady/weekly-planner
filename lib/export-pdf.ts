@@ -1,7 +1,7 @@
 import { jsPDF } from "jspdf";
 import type { Category, Block, Day } from "./types";
 import { DAY_LABELS, MONTHLY_MULTIPLIER, YEARLY_MULTIPLIER } from "./types";
-import { computeStats } from "./stats";
+import { computeStats, computeOccupiedHours } from "./stats";
 import { computeOverlapLayout } from "./overlap-layout";
 
 function formatHour(h: number): string {
@@ -169,7 +169,8 @@ export async function exportToPDF(
   const stats = computeStats(categories, blocks);
   const HOURS_PER_WEEK = 168;
   const totalWeekly = stats.reduce((sum, s) => sum + s.weeklyHours, 0);
-  const unallocatedWeekly = HOURS_PER_WEEK - totalWeekly;
+  const occupiedWeekly = computeOccupiedHours(blocks);
+  const unallocatedWeekly = HOURS_PER_WEEK - occupiedWeekly;
 
   pdf.setFontSize(18);
   pdf.setFont("helvetica", "bold");

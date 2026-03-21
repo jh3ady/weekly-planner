@@ -1,7 +1,7 @@
 "use client";
 
 import { usePlanner } from "@/lib/store";
-import { computeStats } from "@/lib/stats";
+import { computeStats, computeOccupiedHours } from "@/lib/stats";
 import { MONTHLY_MULTIPLIER, YEARLY_MULTIPLIER } from "@/lib/types";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { DonutChart, type DonutEntry } from "./donut-chart";
@@ -33,7 +33,8 @@ export function StatsPanel() {
   const hasData = stats.length > 0;
 
   const totalWeekly = stats.reduce((sum, s) => sum + s.weeklyHours, 0);
-  const unallocatedWeekly = HOURS_PER_WEEK - totalWeekly;
+  const occupiedWeekly = computeOccupiedHours(blocks);
+  const unallocatedWeekly = HOURS_PER_WEEK - occupiedWeekly;
 
   function renderScope(scope: Scope) {
     if (!hasData) {
