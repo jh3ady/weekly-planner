@@ -1,13 +1,16 @@
 "use client";
 
 import type { Block, Category } from "@/lib/types";
+import { DAY_LABELS } from "@/lib/types";
 import { usePlannerDispatch } from "@/lib/store";
 import { Button } from "@/components/ui/button";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogClose,
+} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -42,77 +45,81 @@ export function BlockPopover({
   const category = categories.find((c) => c.id === block.categoryId);
 
   return (
-    <Popover open={open} onOpenChange={(o) => onOpenChange(o)}>
-      <PopoverTrigger nativeButton={false} render={(props) => <div {...props}>{children}</div>} />
-      <PopoverContent side="right" sideOffset={8} className="w-64">
-        <div className="flex flex-col gap-3">
-          {/* Category selector */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">
-              Catégorie
-            </label>
-            <Select
-              value={block.categoryId}
-              onValueChange={(value) => {
-                dispatch({
-                  type: "UPDATE_BLOCK",
-                  id: block.id,
-                  updates: { categoryId: value as string },
-                });
-              }}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue>
-                  {category && (
-                    <span className="flex items-center gap-2">
+    <>
+      {children}
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {category && (
+                <span
+                  className="inline-block size-3 rounded-full shrink-0"
+                  style={{ backgroundColor: category.color }}
+                />
+              )}
+              {DAY_LABELS[block.day]} {formatHour(block.startHour)} — {formatHour(block.endHour)}
+            </DialogTitle>
+          </DialogHeader>
+
+          <div className="flex flex-col gap-4 pt-2">
+            {/* Category selector */}
+            <div className="flex flex-col gap-1.5">
+              <label className="text-xs font-medium text-muted-foreground">
+                Catégorie
+              </label>
+              <Select
+                value={block.categoryId}
+                onValueChange={(value) => {
+                  dispatch({
+                    type: "UPDATE_BLOCK",
+                    id: block.id,
+                    updates: { categoryId: value as string },
+                  });
+                }}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue>
+                    {category && (
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="inline-block size-3 rounded-full shrink-0"
+                          style={{ backgroundColor: category.color }}
+                        />
+                        {category.name}
+                      </span>
+                    )}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {categories.map((cat) => (
+                    <SelectItem key={cat.id} value={cat.id}>
                       <span
                         className="inline-block size-3 rounded-full shrink-0"
-                        style={{ backgroundColor: category.color }}
+                        style={{ backgroundColor: cat.color }}
                       />
-                      {category.name}
-                    </span>
-                  )}
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                {categories.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id}>
-                    <span
-                      className="inline-block size-3 rounded-full shrink-0"
-                      style={{ backgroundColor: cat.color }}
-                    />
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                      {cat.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
 
-          {/* Time display */}
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-muted-foreground">
-              Horaire
-            </label>
-            <p className="text-sm">
-              {formatHour(block.startHour)} — {formatHour(block.endHour)}
-            </p>
+            {/* Delete button */}
+            <Button
+              variant="destructive"
+              size="sm"
+              className="w-full"
+              onClick={() => {
+                dispatch({ type: "DELETE_BLOCK", id: block.id });
+                onOpenChange(false);
+              }}
+            >
+              <Trash2Icon data-icon="inline-start" />
+              Supprimer
+            </Button>
           </div>
-
-          {/* Delete button */}
-          <Button
-            variant="destructive"
-            size="sm"
-            className="w-full"
-            onClick={() => {
-              dispatch({ type: "DELETE_BLOCK", id: block.id });
-              onOpenChange(false);
-            }}
-          >
-            <Trash2Icon data-icon="inline-start" />
-            Supprimer
-          </Button>
-        </div>
-      </PopoverContent>
-    </Popover>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
