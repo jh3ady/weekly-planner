@@ -106,18 +106,19 @@ const INITIAL_STATE: PlannerState = {
 
 export function PlannerProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
-  const hydrated = useRef(false);
+  const hydrateCount = useRef(0);
 
   // Hydrate from localStorage on mount
   useEffect(() => {
     const { categories, blocks } = loadState();
     dispatch({ type: "HYDRATE", categories, blocks });
-    hydrated.current = true;
   }, []);
 
-  // Sync to localStorage on every state change (skip before hydration)
+  // Sync to localStorage on every state change
+  // Skip the first 2 renders: initial state + HYDRATE dispatch
   useEffect(() => {
-    if (!hydrated.current) return;
+    hydrateCount.current += 1;
+    if (hydrateCount.current <= 2) return;
     saveState({ categories: state.categories, blocks: state.blocks });
   }, [state.categories, state.blocks]);
 
