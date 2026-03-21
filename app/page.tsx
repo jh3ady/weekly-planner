@@ -1,7 +1,35 @@
+"use client";
+
+import { usePlanner } from "@/lib/store";
+import { EmptyState } from "@/components/empty-state";
+
 export default function Home() {
+  const { categories, blocks } = usePlanner();
+  const isEmpty = categories.length === 0;
+
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <h1 className="text-2xl font-bold">Weekly Planner</h1>
-    </main>
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b px-6 py-4">
+        <h1 className="text-xl font-bold tracking-tight">Weekly Planner</h1>
+      </header>
+
+      <div className="flex flex-1 flex-col lg:flex-row">
+        {/* Sidebar */}
+        <aside className="w-full border-b p-4 lg:w-64 lg:border-b-0 lg:border-r">
+          <p className="text-sm text-muted-foreground">Catégories</p>
+          {/* CategoryList will go here */}
+        </aside>
+
+        {/* Calendar */}
+        <main className="flex-1 overflow-auto p-4">
+          {isEmpty ? <EmptyState /> : <p>Calendrier</p>}
+        </main>
+      </div>
+
+      {/* Stats */}
+      <footer className="border-t p-4">
+        <p className="text-sm text-muted-foreground">Statistiques</p>
+      </footer>
+    </div>
   );
 }
