@@ -128,6 +128,7 @@ export function TimeBlock({
       }
 
       setResizeState(null);
+      didDrag.current = true; // prevent click from opening dialog
     },
     [resizeState, block.id, dispatch],
   );
