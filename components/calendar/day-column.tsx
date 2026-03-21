@@ -70,10 +70,9 @@ export function DayColumn({
     return y / HOUR_HEIGHT;
   }, []);
 
-  // Desktop: pointer-down starts drag-to-create
+  // Pointer-down starts drag-to-create (works on both desktop and mobile)
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (isMobile) return;
       if (selectedCategoryId === null) return;
       if (e.button !== 0) return;
       if ((e.target as HTMLElement) !== e.currentTarget) return;
@@ -84,24 +83,22 @@ export function DayColumn({
       const hour = snapToQuarter(yToHour(e.clientY));
       setDragState({ startHour: hour, endHour: hour });
     },
-    [isMobile, selectedCategoryId, yToHour],
+    [selectedCategoryId, yToHour],
   );
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (isMobile) return;
       if (!dragState) return;
       e.preventDefault();
 
       const hour = snapToQuarter(yToHour(e.clientY));
       setDragState((prev) => (prev ? { ...prev, endHour: hour } : null));
     },
-    [isMobile, dragState, yToHour],
+    [dragState, yToHour],
   );
 
   const handlePointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (isMobile) return;
       if (!dragState || selectedCategoryId === null) {
         setDragState(null);
         return;
@@ -121,7 +118,7 @@ export function DayColumn({
 
       setDragState(null);
     },
-    [isMobile, dragState, selectedCategoryId, blocks, day, dispatch],
+    [dragState, selectedCategoryId, day, dispatch],
   );
 
   // Mobile: single tap on empty space opens create dialog
@@ -174,9 +171,8 @@ export function DayColumn({
         ref={columnRef}
         data-day={day}
         className={cn(
-          "relative border-r last:border-r-0",
-          !isMobile && selectedCategoryId !== null && "cursor-crosshair",
-          isMobile && "cursor-pointer",
+          "relative border-r last:border-r-0 touch-none",
+          selectedCategoryId !== null && "cursor-crosshair",
         )}
         style={{ height: TOTAL_HOURS * HOUR_HEIGHT }}
         onPointerDown={handlePointerDown}
