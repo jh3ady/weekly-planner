@@ -1,36 +1,67 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Weekly Planner
 
-## Getting Started
+Outil gratuit et open source pour cartographier ta semaine type en tant qu'entrepreneur, solopreneur ou freelance.
 
-First, run the development server:
+Planifie tes blocs d'activités, visualise la répartition de ton temps et exporte ton planning en PDF ou JSON.
+
+## Fonctionnalités
+
+- **Calendrier semaine type** — Vue 7 colonnes avec axe horaire, drag-to-create, resize et déplacement de blocs
+- **Catégories libres** — Crée tes propres catégories (nom + couleur) : Deep Work, Admin, Client, Sport, Content...
+- **Chevauchements autorisés** — Superpose des activités (ex: contenu pendant les transports), affichage côte à côte
+- **Statistiques en temps réel** — Répartition hebdo/mensuelle/annuelle avec donut chart, temps occupé vs libre
+- **Export PDF** — Calendrier complet + tableaux de stats détaillés + donut chart
+- **Import/Export JSON** — Sauvegarde et restaure ton planning
+- **Responsive** — Fonctionne sur desktop et mobile avec drag tactile
+- **100% client-side** — Aucun backend, données en localStorage, déployable en statique
+
+## Stack
+
+- [Next.js 16](https://nextjs.org/) (App Router, static export)
+- [TypeScript](https://www.typescriptlang.org/)
+- [Tailwind CSS v4](https://tailwindcss.com/)
+- [shadcn/ui](https://ui.shadcn.com/)
+- [Recharts](https://recharts.org/)
+- [jsPDF](https://github.com/parallax/jsPDF)
+
+## Démarrage
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Ouvre [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build & Deploy
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+```
 
-## Learn More
+Le dossier `out/` contient le site statique, déployable sur Vercel, Netlify, ou tout hébergeur statique.
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+# Deploy sur Vercel
+vercel
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tests
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm test
+```
 
-## Deploy on Vercel
+## Utilisation
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+1. **Crée des catégories** dans la sidebar (nom + couleur)
+2. **Drag sur le calendrier** pour créer des blocs, ou double-click pour le formulaire
+3. **Click sur un bloc** pour changer sa catégorie ou le supprimer
+4. **Resize** un bloc en draggant ses bords haut/bas
+5. **Déplace** un bloc en le draggant vers un autre créneau ou jour
+6. **Consulte les stats** dans le panneau rétractable en bas
+7. **Exporte** en JSON (sauvegarde) ou PDF (partage)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Licence
+
+[MIT](LICENSE)
